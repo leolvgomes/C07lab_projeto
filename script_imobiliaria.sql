@@ -1,5 +1,5 @@
 -- =====================================================================
--- Projeto de Banco de Dados - C07 - 2ª Entrega
+-- Projeto de Banco de Dados - C07 - Script final (2ª e 3ª entregas)
 -- Tema: Sistema de Gestão Comercial Imobiliária
 -- Turma: L2
 --
@@ -13,6 +13,8 @@
 -- 2) O script apaga e recria o banco "projeto_imobiliaria", então pode ser
 --    executado mais de uma vez.
 -- 3) A explicação de cada parte está no README.md do repositório.
+-- 4) A aplicação em Python (pasta aplicacao/) conecta com o usuário
+--    usr_aplicacao, criado na seção 8 deste script.
 
 -- =====================================================================
 -- 1. CRIAÇÃO DO BANCO E DAS TABELAS
@@ -387,5 +389,18 @@ SELECT idImovel, valor FROM imovel;
 CREATE INDEX idx_imovel_tipo_valor ON imovel (tipo, valor);
 
 EXPLAIN SELECT * FROM imovel WHERE tipo = 'Casa' AND valor BETWEEN 300000 AND 700000;
+
+-- =====================================================================
+-- 8. USUÁRIO DA APLICAÇÃO (3ª ENTREGA)
+-- =====================================================================
+
+-- A aplicação Python precisa fazer o CRUD completo, inclusive DELETE.
+-- Por isso ela tem um usuário próprio, em vez de usar o root ou os
+-- usuários da role_corretor (que não podem apagar registros).
+-- Ela não recebe permissão para alterar a estrutura do banco (DDL).
+DROP USER IF EXISTS 'usr_aplicacao'@'localhost';
+CREATE USER 'usr_aplicacao'@'localhost' IDENTIFIED BY 'Aplicacao@2026';
+GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE ON projeto_imobiliaria.* TO 'usr_aplicacao'@'localhost';
+SHOW GRANTS FOR 'usr_aplicacao'@'localhost';
 
 SET SQL_SAFE_UPDATES = 1;

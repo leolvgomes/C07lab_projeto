@@ -16,7 +16,9 @@
 | Arquivo | Conteúdo |
 |---|---|
 | `projeto_bd.mwb` | Modelo do banco no MySQL Workbench (1ª entrega) |
-| `script_imobiliaria.sql` | Script completo da 2ª entrega: criação do banco, dados, DML, usuários/role, function, procedure, view, trigger e consultas |
+| `script_imobiliaria.sql` | Script SQL final: criação do banco, dados, DML, usuários/role, function, procedure, view, trigger, consultas e usuário da aplicação |
+| `aplicacao/` | Aplicação em Python com menu interativo (3ª entrega) |
+| `requirements.txt` | Dependência da aplicação (`mysql-connector-python`) |
 | `README.md` | Documentação do projeto |
 
 ## Como executar
@@ -140,6 +142,53 @@ Bloqueia contratos com valor menor ou igual a zero ou acima do limite de crédit
 
 ---
 
+## 3ª Entrega - Integração com Python
+
+A aplicação fica na pasta `aplicacao/` e usa a biblioteca **mysql-connector-python** para conversar com o banco `projeto_imobiliaria`.
+
+### Como executar
+
+1. Execute o `script_imobiliaria.sql` inteiro no Workbench (ele também cria o usuário `usr_aplicacao`).
+2. Instale a dependência: `pip install -r requirements.txt`
+3. Rode o menu: `python aplicacao/main.py`
+
+Os dados de conexão estão em `aplicacao/config.py` e podem ser trocados por variáveis de ambiente (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`).
+
+### Arquivos
+
+| Arquivo | Responsabilidade |
+|---|---|
+| `config.py` | Host, porta, usuário, senha e nome do banco. |
+| `conexao.py` | Abre a conexão (`mysql.connector.connect`) e executa SELECTs e comandos com parâmetros `%s`. |
+| `entidades.py` | Descreve as 5 tabelas (chave primária, colunas e tipos). O CRUD é montado a partir daqui. |
+| `crud.py` | Listar, buscar com filtro, cadastrar, atualizar e excluir, para qualquer entidade. |
+| `consultas.py` | Consultas com JOIN (1:1, 1:N e N:M) e as views do banco. |
+| `utils.py` | Leitura e validação dos dados digitados e exibição dos resultados em tabela. |
+| `main.py` | Menus da aplicação. |
+
+### Como cada requisito foi atendido
+
+| Requisito | Onde |
+|---|---|
+| CRUD das 5 entidades pelo menu | Menu principal, opções 1 a 5 (Corretores, Clientes, Imóveis, Contratos, Visitas). |
+| Busca geral | Opção **Listar todos** de cada entidade (`SELECT * ... ORDER BY id`). |
+| Busca por filtro | Opção **Buscar com filtro**: o usuário escolhe o atributo. Texto usa `LIKE`, valores usam faixa (mínimo/máximo), datas buscam pelo dia e campo vazio procura `NULL` (ex.: corretores sem gerente). |
+| JOIN 1:1 | Consultas → contrato ↔ imóvel (desconto negociado). |
+| JOIN 1:N | Consultas → corretor → imóveis (carteira) e gerente → corretores (autorrelacionamento). |
+| JOIN N:M | Consultas → cliente ↔ imóvel pela `agenda_visita`. |
+| UPDATE com ou sem filtro | Opção **Atualizar**: escolhe o atributo e depois o alcance (um ID, um filtro ou todos os registros, com confirmação). Campos de valor também aceitam reajuste em %. |
+| DELETE só com filtro | Opção **Excluir (por ID)**: mostra o registro, pede confirmação e executa `DELETE ... WHERE id = %s`. Não existe exclusão sem filtro. |
+
+### Detalhes da integração
+
+* **Parâmetros `%s`:** os valores digitados nunca são concatenados no SQL, o que evita SQL Injection. Nomes de tabelas e colunas vêm só de `entidades.py`.
+* **`autocommit = True`:** cada alteração é gravada na hora e aparece no Workbench; e o que é alterado no Workbench aparece na aplicação sem precisar reiniciar.
+* **Regras do banco aparecem no menu:** erros dos triggers e da procedure (`SIGNAL`) e de chave estrangeira são mostrados com mensagem amigável. Ex.: contrato acima do limite de crédito é recusado pelo `trg_valida_contrato`.
+* **Procedure pela aplicação:** no menu de Visitas há a opção de agendar pela `sp_agendar_visita`, que valida as regras antes de inserir.
+* **Usuário próprio:** a aplicação conecta com `usr_aplicacao`, que pode fazer `SELECT`, `INSERT`, `UPDATE`, `DELETE` e `EXECUTE`, mas não pode alterar a estrutura do banco.
+
+---
+
 ## Checklist da entrega
 
 - [x] Script SQL do modelo (banco e tabelas)
@@ -149,3 +198,7 @@ Bloqueia contratos com valor menor ou igual a zero ou acima do limite de crédit
 - [x] Consultas com JOIN nos relacionamentos 1:1, 1:N e N:M
 - [x] Procedure, View, Trigger e Function, com justificativa
 - [x] Extras documentados
+- [x] Aplicação com menu e CRUD das 5 entidades (3ª entrega)
+- [x] Busca geral e por filtro em todas as entidades
+- [x] JOINs 1:1, 1:N e N:M executados pela aplicação
+- [x] UPDATE com e sem filtro; DELETE apenas por ID
